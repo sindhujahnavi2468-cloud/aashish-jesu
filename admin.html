@@ -17,7 +17,7 @@ input,textarea{width:100%;padding:10px;border:1px solid #DDD8CF;margin:4px 0 10p
 </style></head><body>
 <div id="gate"><div><h1>Admin</h1><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key=='Enter')login()"><button class="b" style="width:100%" onclick="login()">Enter</button></div></div>
 <h1>Studio Admin</h1><button class="b" onclick="save()">Save &amp; Publish</button>
-<div class="tabs"><button class="on" onclick="tab('site',this)">Site &amp; Hero</button><button onclick="tab('frames',this)">Frames</button><button onclick="tab('stories',this)">Stories</button><button onclick="tab('films',this)">Films</button></div>
+<div class="tabs"><button class="on" onclick="tab('site',this)">Site &amp; Hero</button><button onclick="tab('frames',this)">Frames</button><button onclick="tab('sections',this)">Intro &amp; About</button><button onclick="tab('stories',this)">Stories</button><button onclick="tab('films',this)">Films</button></div>
 
 <div class="pg on" id="pg-site"><div class="card"><b>Hero image</b><br><br><div id="heroPrev" style="height:160px;background:#EDE8DF center/cover;margin-bottom:10px"></div>
 <input id="w_heroImg" placeholder="Hero image URL" oninput="heroPrev.style.backgroundImage=`url('${this.value}')`"><button class="b g" onclick="up(u=>{w_heroImg.value=u;heroPrev.style.backgroundImage=`url('${u}')`})">Upload hero image</button></div>
@@ -26,14 +26,14 @@ input,textarea{width:100%;padding:10px;border:1px solid #DDD8CF;margin:4px 0 10p
 <label>Hero title</label><input id="w_heroTitle">
 <label>Hero subtitle</label><input id="w_heroSub">
 <label>Intro heading</label><input id="w_introTitle">
-<label>Intro text</label><textarea id="w_introText" rows="4"></textarea>
+<label>Hero eyebrow</label><input id="w_heroEyebrow"><label>Intro paragraph 1</label><textarea id="w_introText" rows="3"></textarea><label>Intro paragraph 2</label><textarea id="w_introText2" rows="3"></textarea><label>Quote</label><textarea id="w_quote" rows="2"></textarea><label>Couple statement</label><textarea id="w_coupleText" rows="3"></textarea><label>About paragraph</label><textarea id="w_aboutText" rows="3"></textarea>
 <label>Footer line (name · locations)</label><input id="w_footerLine"></div>
 <div class="card"><b>Contact</b><br><br>
 <label>WhatsApp number (country code, digits only, e.g. 919876543210)</label><input id="w_whatsapp">
 <label>Phone to display (e.g. +91 98765 43210)</label><input id="w_phone">
 <label>Email</label><input id="w_email">
-<label>Instagram link</label><input id="w_instagram"></div></div>
-<div class="pg" id="pg-frames"><div class="card"><p style="margin-bottom:10px">14 portrait slots. Click to upload, ✕ to clear.</p><div class="slots" id="slots"></div></div></div>
+<label>Instagram link</label><input id="w_instagram"><label>YouTube link</label><input id="w_youtube"><label>Facebook link</label><input id="w_facebook"><label>Google Maps link</label><input id="w_maps"><label>Location line</label><input id="w_locationLine"></div></div>
+<div class="pg" id="pg-sections"><div class="card" id="secBox"></div></div><div class="pg" id="pg-frames"><div class="card"><p style="margin-bottom:10px">14 portrait slots. Click to upload, ✕ to clear.</p><div class="slots" id="slots"></div></div></div>
 
 <div class="pg" id="pg-stories"><div class="card"><div id="storyList"></div></div>
 <div class="card"><b>Add story</b><input id="sName" placeholder="Couple names"><input id="sTag" placeholder="Tag e.g. Winter Wedding"><input id="sLoc" placeholder="Location"><input id="sYear" placeholder="Year">
@@ -49,8 +49,8 @@ input,textarea{width:100%;padding:10px;border:1px solid #DDD8CF;margin:4px 0 10p
 <script>
 const ADMIN_PASSWORD='CHANGE_ME', BIN_ID='6b0f99d875de94618d3c7e8e', MASTER_KEY='$2a$10$ImStXXAIlDEmCTrMX6OTWOX4BXtOZvfLbtYYgpsR7r1Aea5QehPJm', CLOUD='u8f3rysn', PRESET='aashish_jesu';
 const BIN='https://api.jsonbin.io/v3/b/'+BIN_ID;
-const SF=['heroImg','studioName','heroTitle','heroSub','introTitle','introText','footerLine','whatsapp','phone','email','instagram'];
-let S={site:{},frames:Array(14).fill(null),stories:[],films:[]},gal=[];
+const SF=['youtube','maps','facebook','heroEyebrow','introText2','quote','coupleText','aboutText','locationLine','heroImg','studioName','heroTitle','heroSub','introTitle','introText','footerLine','whatsapp','phone','email','instagram'];
+let S={intro:{},about:{},site:{},frames:Array(14).fill(null),stories:[],films:[]},gal=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
@@ -62,6 +62,8 @@ async function upload(f,type='image'){const fd=new FormData();fd.append('file',f
 function pick(multi,type,cb){const i=document.createElement('input');i.type='file';i.accept=type+'/*';i.multiple=multi;i.onchange=()=>cb([...i.files]);i.click()}
 function up(set,type='image'){pick(false,type,async([f])=>{if(!f)return;toast('Uploading…');try{set(await upload(f,type));toast('Uploaded')}catch(e){toast('Upload failed')}})}
 function upMany(){pick(true,'image',async fs=>{toast('Uploading…');for(const f of fs){try{gal.push(await upload(f))}catch(e){}}gCount.textContent=gal.length;toast('Done')})}
+function renderSec(){$('secBox').innerHTML=['intro','about'].map(n=>`<b>${n.toUpperCase()} images</b><br><br>`+['left','right'].map(f=>`<div style="display:inline-block;width:150px;margin-right:12px;text-align:center"><div class="slot" onclick="secUp('${n}','${f}')">${S[n][f]?`<img src="${esc(S[n][f])}">`:'+ '+f}</div>${S[n][f]?`<button class="b red" onclick="S.${n}.${f}=null;renderSec()">Remove</button>`:''}</div>`).join('')+'<br><br>').join('')}
+function secUp(n,f){up(u=>{S[n][f]=u;renderSec()})}
 function renderFrames(){$('slots').innerHTML=S.frames.map((u,i)=>`<div class="slot" onclick="frame(${i})">${u?`<img src="${esc(u)}"><i onclick="event.stopPropagation();S.frames[${i}]=null;renderFrames()">✕</i>`:'+ '+(i+1)}</div>`).join('')}
 function frame(i){up(u=>{S.frames[i]=u;renderFrames()})}
 function renderStories(){$('storyList').innerHTML=S.stories.map((s,i)=>`<div class="row"><img src="${esc(s.cover)}"><b>${esc(s.name)} <small>${esc(s.location)} · ${(s.gallery||[]).length} photos</small></b><button class="b red" onclick="S.stories.splice(${i},1);renderStories()">Delete</button></div>`).join('')||'No stories yet.'}
@@ -71,5 +73,5 @@ function addStory(){if(!sName.value||!sCover.value||!sText.value)return toast('N
 function renderFilms(){$('filmList').innerHTML=S.films.map((v,i)=>`<div class="row"><b>${esc(v.title)} <small>${esc(v.url).slice(0,50)}</small></b><button class="b red" onclick="S.films.splice(${i},1);renderFilms()">Remove</button></div>`).join('')||'No films yet.'}
 function addFilm(){if(!vTitle.value||!vUrl.value)return toast('Title and video required');S.films.push({id:'v'+Date.now(),title:vTitle.value,url:vUrl.value,poster:vPoster.value});[vTitle,vUrl,vPoster].forEach(e=>e.value='');renderFilms();toast('Added — press Save & Publish')}
 async function save(){SF.forEach(k=>S.site[k]=$('w_'+k).value.trim());try{const r=await fetch(BIN,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':MASTER_KEY,'X-Bin-Versioning':'false'},body:JSON.stringify(S)});toast(r.ok?'Saved & published':'Save failed')}catch(e){toast('Connection error')}}
-(async()=>{try{const r=await fetch(BIN+'/latest?t='+Date.now(),{headers:{'X-Master-Key':MASTER_KEY}});const d=await r.json();if(d.record)S={...S,...d.record};if(!S.frames||S.frames.length<14)S.frames=[...(S.frames||[]),...Array(14).fill(null)].slice(0,14)}catch(e){}S.site=S.site||{};SF.forEach(k=>$('w_'+k).value=S.site[k]||'');heroPrev.style.backgroundImage=`url('${S.site.heroImg||''}')`;renderFrames();renderStories();renderFilms()})();
+(async()=>{try{const r=await fetch(BIN+'/latest?t='+Date.now(),{headers:{'X-Master-Key':MASTER_KEY}});const d=await r.json();if(d.record)S={...S,...d.record};if(!S.frames||S.frames.length<14)S.frames=[...(S.frames||[]),...Array(14).fill(null)].slice(0,14)}catch(e){}S.site=S.site||{};SF.forEach(k=>$('w_'+k).value=S.site[k]||'');heroPrev.style.backgroundImage=`url('${S.site.heroImg||''}')`;S.intro=S.intro||{};S.about=S.about||{};renderSec();renderFrames();renderStories();renderFilms()})();
 </script></body></html>
