@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Love Story</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Libre+Baskerville&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#FAF8F4;color:#2A1A0E;font-family:'Libre Baskerville',serif}
+a.back{position:fixed;top:0;left:0;right:0;padding:18px 30px;background:#FAF8F4;font:10px sans-serif;letter-spacing:2px;text-transform:uppercase;color:#A8844A;text-decoration:none;z-index:5;border-bottom:1px solid #DDD8CF}
+.hero{height:80vh;margin-top:52px;background-size:cover;background-position:center;display:flex;align-items:flex-end;color:#fff;position:relative}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(20,12,4,.85))}
+.hero div{position:relative;padding:40px 6vw}.hero small{font:10px sans-serif;letter-spacing:4px;text-transform:uppercase;color:#C9A96E}
+.hero h1{font:italic 400 clamp(40px,7vw,84px) 'Cormorant Garamond',serif}
+.text{max-width:740px;margin:auto;padding:70px 28px;line-height:2.1;white-space:pre-line}
+.g{columns:3;gap:4px;padding:4px}.g img{width:100%;display:block;margin-bottom:4px;cursor:pointer}
+#lb{position:fixed;inset:0;background:rgba(20,12,4,.95);display:none;align-items:center;justify-content:center;z-index:9}#lb.on{display:flex}#lb img{max-width:92vw;max-height:90vh}
+@media(max-width:700px){.g{columns:2}}
+</style></head><body>
+<a class="back" href="index.html">← All Stories</a>
+<div class="hero" id="hero"><div></div></div><div class="text" id="txt"></div><div class="g" id="gal"></div>
+<div id="lb" onclick="this.classList.remove('on')"><img id="lbi"></div>
+<script>
+const BIN_ID='6b0f99d875de94618d3c7e8e', ACCESS_KEY='PASTE_READ_ONLY_ACCESS_KEY';
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+(async()=>{const id=new URLSearchParams(location.search).get('id');
+ try{const r=await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest?t=${Date.now()}`,{headers:{'X-Access-Key':ACCESS_KEY}});
+ const s=((await r.json()).record.stories||[]).find(x=>x.id===id);
+ if(!s){hero.firstChild.innerHTML='<h1>Story not found</h1>';return}
+ document.title=s.name;hero.style.backgroundImage=`url('${s.cover.replace(/'/g,'%27')}')`;
+ hero.firstChild.innerHTML=`<small>${esc(s.tag)} · ${esc(s.location)} ${esc(s.year)}</small><h1>${esc(s.name)}</h1>`;
+ txt.textContent=s.text;
+ gal.innerHTML=(s.gallery||[]).map(u=>`<img src="${esc(u)}" loading="lazy" onclick="lbi.src=this.src;lb.classList.add('on')">`).join('');
+ }catch(e){hero.firstChild.innerHTML='<h1>Could not load</h1>'}})();
+</script></body></html>
