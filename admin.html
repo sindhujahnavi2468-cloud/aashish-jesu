@@ -54,8 +54,8 @@ let S={intro:{},about:{},site:{},frames:Array(14).fill(null),stories:[],films:[]
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
-function login(){if($('pw').value===ADMIN_PASSWORD){sessionStorage.a=1;$('gate').style.display='none'}else toast('Wrong password')}
-if(sessionStorage.a)$('gate').style.display='none';
+function login(){if($('pw').value.trim()===ADMIN_PASSWORD){$('gate').style.display='none';try{sessionStorage.setItem('a','1')}catch(e){}}else toast('Wrong password')}
+try{if(sessionStorage.getItem('a'))$('gate').style.display='none'}catch(e){}
 function tab(n,b){document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));$('pg-'+n).classList.add('on');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
 async function upload(f,type='image'){const fd=new FormData();fd.append('file',f);fd.append('upload_preset',PRESET);
  const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/${type}/upload`,{method:'POST',body:fd});const d=await r.json();if(!d.secure_url)throw 0;return d.secure_url}
