@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font:14px sans-serif;background:#F5F2EC;color:#2A1A0E;padding:20px;max-width:1000px;margin:auto}
+h1{font-family:Georgia,serif;font-style:italic;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}.tabs button,.b{background:#A8844A;color:#fff;border:0;padding:10px 18px;cursor:pointer}
+.tabs button.on{background:#2A1A0E}.b.red{background:#C0392B}.b.g{background:#777}
+.card{background:#fff;border:1px solid #DDD8CF;padding:18px;margin-bottom:16px}
+input,textarea{width:100%;padding:10px;border:1px solid #DDD8CF;margin:4px 0 10px}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.slot{aspect-ratio:2/3;background:#EDE8DF;border:1px dashed #A8844A;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;font-size:11px}
+.slot img{width:100%;height:100%;object-fit:cover}.slot i{position:absolute;top:3px;right:3px;background:#C0392B;color:#fff;width:20px;height:20px;border-radius:50%;text-align:center;font-style:normal}
+.row{display:flex;gap:12px;align-items:center;border-bottom:1px solid #eee;padding:8px 0}.row img{width:60px;height:60px;object-fit:cover}.row b{flex:1}
+.pg{display:none}.pg.on{display:block}#toast{position:fixed;bottom:20px;right:20px;background:#2A1A0E;color:#fff;padding:12px 20px;display:none}
+#gate{position:fixed;inset:0;background:#2A1A0E;display:flex;align-items:center;justify-content:center;z-index:9}#gate div{background:#fff;padding:36px;width:320px}
+</style></head><body>
+<div id="gate"><div><h1>Admin</h1><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key=='Enter')login()"><button class="b" style="width:100%" onclick="login()">Enter</button></div></div>
+<h1>Studio Admin</h1><button class="b" onclick="save()">Save &amp; Publish</button>
+<div class="tabs"><button class="on" onclick="tab('site',this)">Site &amp; Hero</button><button onclick="tab('frames',this)">Frames</button><button onclick="tab('stories',this)">Stories</button><button onclick="tab('films',this)">Films</button></div>
+
+<div class="pg on" id="pg-site"><div class="card"><b>Hero image</b><br><br><div id="heroPrev" style="height:160px;background:#EDE8DF center/cover;margin-bottom:10px"></div>
+<input id="w_heroImg" placeholder="Hero image URL" oninput="heroPrev.style.backgroundImage=`url('${this.value}')`"><button class="b g" onclick="up(u=>{w_heroImg.value=u;heroPrev.style.backgroundImage=`url('${u}')`})">Upload hero image</button></div>
+<div class="card"><b>Text</b><br><br>
+<label>Studio name (top-left logo)</label><input id="w_studioName">
+<label>Hero title</label><input id="w_heroTitle">
+<label>Hero subtitle</label><input id="w_heroSub">
+<label>Intro heading</label><input id="w_introTitle">
+<label>Intro text</label><textarea id="w_introText" rows="4"></textarea>
+<label>Footer line (name · locations)</label><input id="w_footerLine"></div>
+<div class="card"><b>Contact</b><br><br>
+<label>WhatsApp number (country code, digits only, e.g. 919876543210)</label><input id="w_whatsapp">
+<label>Phone to display (e.g. +91 98765 43210)</label><input id="w_phone">
+<label>Email</label><input id="w_email">
+<label>Instagram link</label><input id="w_instagram"></div></div>
+<div class="pg" id="pg-frames"><div class="card"><p style="margin-bottom:10px">14 portrait slots. Click to upload, ✕ to clear.</p><div class="slots" id="slots"></div></div></div>
+
+<div class="pg" id="pg-stories"><div class="card"><div id="storyList"></div></div>
+<div class="card"><b>Add story</b><input id="sName" placeholder="Couple names"><input id="sTag" placeholder="Tag e.g. Winter Wedding"><input id="sLoc" placeholder="Location"><input id="sYear" placeholder="Year">
+<input id="sCover" placeholder="Cover image URL"><button class="b g" onclick="up(u=>sCover.value=u)">Upload cover</button>
+<textarea id="sText" rows="5" placeholder="Story text"></textarea>
+<p>Gallery: <span id="gCount">0</span> photos</p><button class="b g" onclick="upMany()">Upload gallery photos</button> <button class="b g" onclick="gal=[];gCount.textContent=0">Clear</button><br><br>
+<button class="b" onclick="addStory()">Add Story</button></div></div>
+
+<div class="pg" id="pg-films"><div class="card"><div id="filmList"></div></div>
+<div class="card"><b>Add film</b><input id="vTitle" placeholder="Title"><input id="vUrl" placeholder="YouTube link or video URL"><input id="vPoster" placeholder="Poster image URL (for non-YouTube)">
+<button class="b g" onclick="up(u=>vPoster.value=u)">Upload poster</button> <button class="b g" onclick="up(u=>vUrl.value=u,'video')">Upload video</button><br><br><button class="b" onclick="addFilm()">Add Film</button></div></div>
+<div id="toast"></div>
+<script>
+const ADMIN_PASSWORD='CHANGE_ME', BIN_ID='6b0f99d875de94618d3c7e8e', MASTER_KEY='$2a$10$ImStXXAIlDEmCTrMX6OTWOX4BXtOZvfLbtYYgpsR7r1Aea5QehPJm', CLOUD='u8f3rysn', PRESET='aashish_jesu';
+const BIN='https://api.jsonbin.io/v3/b/'+BIN_ID;
+const SF=['heroImg','studioName','heroTitle','heroSub','introTitle','introText','footerLine','whatsapp','phone','email','instagram'];
+let S={site:{},frames:Array(14).fill(null),stories:[],films:[]},gal=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
+function login(){if($('pw').value===ADMIN_PASSWORD){sessionStorage.a=1;$('gate').style.display='none'}else toast('Wrong password')}
+if(sessionStorage.a)$('gate').style.display='none';
+function tab(n,b){document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));$('pg-'+n).classList.add('on');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
+async function upload(f,type='image'){const fd=new FormData();fd.append('file',f);fd.append('upload_preset',PRESET);
+ const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/${type}/upload`,{method:'POST',body:fd});const d=await r.json();if(!d.secure_url)throw 0;return d.secure_url}
+function pick(multi,type,cb){const i=document.createElement('input');i.type='file';i.accept=type+'/*';i.multiple=multi;i.onchange=()=>cb([...i.files]);i.click()}
+function up(set,type='image'){pick(false,type,async([f])=>{if(!f)return;toast('Uploading…');try{set(await upload(f,type));toast('Uploaded')}catch(e){toast('Upload failed')}})}
+function upMany(){pick(true,'image',async fs=>{toast('Uploading…');for(const f of fs){try{gal.push(await upload(f))}catch(e){}}gCount.textContent=gal.length;toast('Done')})}
+function renderFrames(){$('slots').innerHTML=S.frames.map((u,i)=>`<div class="slot" onclick="frame(${i})">${u?`<img src="${esc(u)}"><i onclick="event.stopPropagation();S.frames[${i}]=null;renderFrames()">✕</i>`:'+ '+(i+1)}</div>`).join('')}
+function frame(i){up(u=>{S.frames[i]=u;renderFrames()})}
+function renderStories(){$('storyList').innerHTML=S.stories.map((s,i)=>`<div class="row"><img src="${esc(s.cover)}"><b>${esc(s.name)} <small>${esc(s.location)} · ${(s.gallery||[]).length} photos</small></b><button class="b red" onclick="S.stories.splice(${i},1);renderStories()">Delete</button></div>`).join('')||'No stories yet.'}
+function addStory(){if(!sName.value||!sCover.value||!sText.value)return toast('Name, cover and text required');
+ S.stories.push({id:'s'+Date.now(),name:sName.value,tag:sTag.value,location:sLoc.value,year:sYear.value,cover:sCover.value,text:sText.value,gallery:[...gal]});
+ [sName,sTag,sLoc,sYear,sCover,sText].forEach(e=>e.value='');gal=[];gCount.textContent=0;renderStories();toast('Added — press Save & Publish')}
+function renderFilms(){$('filmList').innerHTML=S.films.map((v,i)=>`<div class="row"><b>${esc(v.title)} <small>${esc(v.url).slice(0,50)}</small></b><button class="b red" onclick="S.films.splice(${i},1);renderFilms()">Remove</button></div>`).join('')||'No films yet.'}
+function addFilm(){if(!vTitle.value||!vUrl.value)return toast('Title and video required');S.films.push({id:'v'+Date.now(),title:vTitle.value,url:vUrl.value,poster:vPoster.value});[vTitle,vUrl,vPoster].forEach(e=>e.value='');renderFilms();toast('Added — press Save & Publish')}
+async function save(){SF.forEach(k=>S.site[k]=$('w_'+k).value.trim());try{const r=await fetch(BIN,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':MASTER_KEY,'X-Bin-Versioning':'false'},body:JSON.stringify(S)});toast(r.ok?'Saved & published':'Save failed')}catch(e){toast('Connection error')}}
+(async()=>{try{const r=await fetch(BIN+'/latest?t='+Date.now(),{headers:{'X-Master-Key':MASTER_KEY}});const d=await r.json();if(d.record)S={...S,...d.record};if(!S.frames||S.frames.length<14)S.frames=[...(S.frames||[]),...Array(14).fill(null)].slice(0,14)}catch(e){}S.site=S.site||{};SF.forEach(k=>$('w_'+k).value=S.site[k]||'');heroPrev.style.backgroundImage=`url('${S.site.heroImg||''}')`;renderFrames();renderStories();renderFilms()})();
+</script></body></html>
